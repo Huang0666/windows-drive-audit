@@ -55,9 +55,19 @@ def previous_scan(base, identity, requested=None):
 
 def capture(directory, identity, stamp, stores, packages, programs, progress):
     from win_scan import scan
+    from locations import hub_path, downloads_path, visuals_path
+    from rules import PROFILE_RULES
 
     root = identity['root']
     rules = build_rules(root, programs, packages, stores)
+    for path, suffix in ((hub_path(), r'.cache\huggingface\hub'), (visuals_path(), r'.codex\visualizations')):
+        relative = relative_to_drive(root, str(path)).casefold()
+        if relative:
+            owner, decision, reason = PROFILE_RULES[suffix]
+            rules.setdefault(relative, (owner, '当前用户存储位置', decision, reason))
+    downloads = relative_to_drive(root, str(downloads_path())).casefold()
+    if downloads:
+        rules.setdefault(downloads, ('个人下载', 'Windows 下载位置', '备份后处理', '先核对来源和备份，保留仍需使用的资料。'))
     profile = relative_to_drive(root, os.environ.get('USERPROFILE', '')).casefold()
     labels, label_ids, indexes = [], {}, []
     # Exclude only our generated artifacts from file changes. Keep the full inventory.

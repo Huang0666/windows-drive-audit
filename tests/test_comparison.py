@@ -67,9 +67,11 @@ class ComparisonTest(unittest.TestCase):
         result = compare(a, b)
         self.assertEqual(result['stats'], dict(added=[2, 1], grown=[1, 6], shrunk=[1, -4],
                                                removed=[1, -13], moved=[1, 0], uncertain=[0, 0]))
-        self.assertIn(['moved', 'dir\\x, y', 12, 12, 0, '中文'], result['files'])
+        self.assertIn(['moved', 'dir\\x, y', 12, 12, 0, '中文'], [item[:6] for item in result['files']])
+        self.assertTrue(all(len(result['advice'][item[6]]) == 5 for item in result['files']))
         files = self.csv_rows(b, 'files.csv')
         self.assertEqual(len(files), 6)
+        self.assertTrue(all(len(row) == 13 and all(row[8:]) for row in files))
         self.assertEqual(sum(int(row[5]) for row in files), -10)
         self.assertEqual(sum(int(row[3]) for row in self.csv_rows(b, 'folders.csv')), -10)
         self.assertTrue(all(row[6] == "'=label" for row in files))

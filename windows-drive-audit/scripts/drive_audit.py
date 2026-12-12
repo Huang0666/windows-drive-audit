@@ -19,7 +19,7 @@ import zlib
 from rules import csv_literal
 
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 CSV_COLUMNS = ['完整路径', '所属软件或用途', '归属依据', '处理建议', '具体说明', '读取状态',
                '仅本层计入字节', '含子目录计入字节', '含子目录按路径字节', '可见文件数',
                '读取有缺项目录数', '未展开链接数']
@@ -91,8 +91,9 @@ def write_reports(directory, model):
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Read-only Windows drive inventory. Outputs offline HTML and a ZIP containing CSV.')
     parser.add_argument('--drive', type=drive_root, default='C:', help='Local drive letter (default C:)')
-    parser.add_argument('--output-dir', type=Path, default=Path.home() / 'Documents' / 'WindowsDriveAudit',
+    parser.add_argument('--output-dir', type=Path,
                         help='Base directory for reports')
+    parser.add_argument('--manage', action='store_true', help='Open the storage manager instead of scanning')
     parser.add_argument('--baseline', type=Path, metavar='SCAN_FOLDER',
                         help='Compare to this scan folder instead of the last matching scan')
     parser.add_argument('--no-open', action='store_true', help='Generate reports without opening the browser')
@@ -101,15 +102,25 @@ def main(argv=None):
     if sys.platform != 'win32' or sys.version_info < (3, 12):
         parser.error('Windows and Python 3.12 or later are required for the source version.')
 
+    if args.manage:
+        from manager_ui import main as manage
+        return manage()
+
+    import storage
     from win_scan import installed_programs, volume_info
     from history import SCHEMA, capture, finish, previous_scan
 
     root = args.drive
     filesystem, serial = volume_info(root)
     identity = dict(schema=SCHEMA, root=root, filesystem=filesystem, serial=serial)
-    base = args.output_dir.resolve()
+    base = (args.output_dir or storage.reports_path()).resolve()
     base.mkdir(parents=True, exist_ok=True)
     previous, warning = previous_scan(base, identity, args.baseline)
+    if previous is None and not args.output_dir and not args.baseline:
+        prior = storage.previous_reports()
+        if prior and prior != base and prior.is_dir():
+            previous, prior_warning = previous_scan(prior, identity)
+            warning += prior_warning
     stamp = datetime.now().astimezone()
     print(f'Scanning {root} ({filesystem}) ...', flush=True)
     stores, packages = windows_store_apps(root)
@@ -130,6 +141,7 @@ def main(argv=None):
                 raise ValueError('所选快照损坏，未完成比较。') from error
             comparison['note'] = '上次快照损坏，已重新建立基线。'
     model = {'rows': rows, 'labels': meta['labels'], 'root': root, 'filesystem': filesystem,
+             'storage': storage.report_locations(root, rows, base),
              'volume': meta['volume'], 'stamp': meta['stamp'], 'comparison': comparison,
              'day': stamp.date().isoformat(), 'allocated': filesystem.upper() == 'NTFS'}
     html, csv_zip = write_reports(directory, model)

@@ -11,6 +11,7 @@ import tempfile
 import zipfile
 
 from history import SNAPSHOT
+from purpose import describe_file
 from rules import csv_literal
 
 
@@ -117,6 +118,7 @@ def compare(previous, current):
     labels = meta['labels'] + old_meta['labels']
     stats = {kind: [0, 0] for kind in KINDS}
     samples = {kind: [] for kind in KINDS}
+    advice, advice_ids = [], {}
     folders, pending, blocked = [], {}, set()
     folder_count = 0
     overflow = False
@@ -126,16 +128,18 @@ def compare(previous, current):
         change = None if kind == 'uncertain' else (after or 0) - (before or 0)
         stats[kind][0] += 1
         stats[kind][1] += change or 0
-        row = [kind, path, before, after, label, original]
+        details = describe_file(kind, path, labels[label], original)
+        if details not in advice_ids:
+            advice_ids[details] = len(advice)
+            advice.append(details)
+        row = [kind, path, before, after, label, original, advice_ids[details]]
         weight = max(before or 0, after or 0) if kind in ('uncertain', 'moved') else abs(change)
         keep_largest(samples[kind], weight, stats[kind][0], row)
-        owner, basis, action, reason = labels[label]
-        if kind == 'removed':
-            action, reason = '无需处理', '本次未见该路径，可能已移走或删除。'
-        if kind == 'uncertain':
-            action, reason = '待核实', '读取范围变化或标识不唯一，暂不判断增减。'
+        owner, basis = labels[label][:2]
+        purpose, decision, reason, action, evidence = details
         writer.writerow([KINDS[kind], root + path, root + original if original else '',
-                         before, after, change, *map(csv_literal, [owner, basis, action, reason])])
+                         before, after, change,
+                         *map(csv_literal, [owner, basis, decision, action, purpose, reason, evidence])])
 
     def unmatched(kind, path, info, label, partial):
         nonlocal overflow
@@ -172,7 +176,7 @@ def compare(previous, current):
         ) as folder_csv, files:
             writer = csv.writer(files)
             writer.writerow(['变化', '完整路径', '移动前路径', '上次逻辑字节', '本次逻辑字节', '变化字节',
-                             '所在目录归属', '归属依据', '处理建议', '具体说明'])
+                             '所在目录归属', '归属依据', '能否删除', '建议操作', '文件用途', '判断理由', '判断依据'])
             folder_writer = csv.writer(folder_csv)
             folder_writer.writerow(['目录路径', '上次仅本层逻辑字节', '本次仅本层逻辑字节', '变化字节',
                                     '所在目录归属', '归属依据', '处理建议', '具体说明'])
@@ -207,8 +211,8 @@ def compare(previous, current):
                     delta = after - before
                     sizes = (before if old else None, after if new else None)
                     keep_largest(folders, abs(delta), folder_count, [path, *sizes, label])
-                    advice = labels[label] if new else [*labels[label][:2], '无需处理', '本次未见该目录。']
-                    folder_writer.writerow([root + path, *sizes, delta, *map(csv_literal, advice)])
+                    folder_advice = labels[label] if new else [*labels[label][:2], '无需处理', '本次未见该目录。']
+                    folder_writer.writerow([root + path, *sizes, delta, *map(csv_literal, folder_advice)])
             for group in pending.values():
                 if len(group) == 1:
                     emit(*group[0])
@@ -223,7 +227,7 @@ def compare(previous, current):
     note = '未配对的文件标识过多，超出部分已列为待核实。' if overflow else ''
     return {
         'previous': {key: old_meta[key] for key in ('stamp', 'volume', 'located', 'errors', 'links')},
-        'note': note, 'labels': labels, 'stats': stats,
+        'note': note, 'labels': labels, 'stats': stats, 'advice': advice,
         'files': [row for heap in samples.values() for row in preview(heap)],
         'folders': preview(folders), 'folderCount': folder_count,
     }
