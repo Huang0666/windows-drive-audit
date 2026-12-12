@@ -1,6 +1,6 @@
 ---
 name: windows-drive-audit
-description: Scan local Windows drives, compare new or growing files and explain their purpose and cleanup safety. Use to investigate disk usage, review cleanup candidates, move Hugging Face Hub caches, archive Codex outputs or change future download and report locations.
+description: Scan Windows drives, compare new or growing files, review older files and explain their purpose. Use for disk space investigations, previewing and moving selected files or recycling them, managing Hub caches, archiving Codex outputs and changing storage settings.
 ---
 
 # Windows Drive Audit
@@ -17,6 +17,12 @@ Explain file-level advice using the disposition, purpose, evidence, reason and a
 
 ## Storage management
 
-Use `python -B scripts/drive_audit.py --manage`, `ManageStorage.cmd` or the portable `ManageStorage.exe` for the separate GUI. The scanner never moves files. A preview is read-only. Confirm the intended source, destination and authorization before any copy, change to user settings or permanent release. Ask the user to close writers before migration. Copying preserves originals until separately confirmed release. Revert and release are available in the same open operation only.
+Use `python -B scripts/drive_audit.py --manage`, `ManageStorage.cmd` or the portable `ManageStorage.exe` for the GUI. Use `--scan-folder <directory>` to open a completed snapshot directly. The scanner never moves files. A preview is read-only. Confirm scope and authorization before acting.
+
+The File Manager can scan again, filter added or growing paths, or browse all current files including those that predate installation. Without a previous snapshot do not claim a file was newly created. Keep the same scan's `changes.csv.zip` for filters. The GUI can also select local files directly. Search by name, path or owner and review the explanations and any blocked items. Only process explicitly selected ordinary local NTFS files. Close active writers and check references first.
+
+The file workflow verifies all copies and streams by SHA-256 before sending originals to the Windows Recycle Bin. Moving individual files breaks old links and does not redirect future writes. Recycled files continue to use space. Never empty the bin as part of this workflow. Report errors and partial progress, and rescan to refresh the view.
+
+For the separate Hub and Codex folder tools, copying preserves originals until separately confirmed release. Revert and release are available in the same open operation only.
 
 The Hub workflow verifies contents and switches the user-level `HF_HUB_CACHE` for restarted applications. Custom cache paths can override this. Keep user credentials, application configuration and sessions in place. Codex archiving only covers selected completed visualization subfolders and project outputs. Removing originals can break links. Downloads, installed programs, app caches and scan report locations are independent.

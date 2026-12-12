@@ -1,10 +1,13 @@
 # Windows Drive Audit
 
-离线扫描 Windows 磁盘，找出两次扫描之间新增的文件、变大的缓存和增长最多的目录。逐文件查看用途、能否删除、判断理由和建议操作。可以在存储管理器中迁移 Hugging Face Hub 缓存、归档 Codex 成果、调整下载和报告位置。扫描只读，迁移需要单独确认。结果保存在本机，不需要大模型 API。
+从磁盘扫描结果中找出新增和变大的文件，查看用途、判断理由与处理建议。勾选文件后可以迁移到其他位置或移入 Windows 回收站。**首次使用就能整理早已存在的文件。** 扫描只读，数据保存在本机，不需要大模型 API。
 
 ## 一键运行
 
-从 [GitHub Releases](https://github.com/Huang0666/windows-drive-audit/releases/latest) 下载 `WindowsDriveAudit.exe`。在 Windows 10 或 11 x64 双击运行，默认扫描 C 盘，完成后打开本地报告。独立版已包含运行时。要扫描 D 盘，在下载目录打开 PowerShell 并运行：
+只需下载一个程序，在 Windows 10 或 11 x64 双击即可使用。两个独立版都包含运行时。
+
+- [ManageStorage.exe](https://github.com/Huang0666/windows-drive-audit/releases/latest/download/ManageStorage.exe) 直接打开「文件管理」。在同一个窗口扫描、比较、选择并处理文件。
+- [WindowsDriveAudit.exe](https://github.com/Huang0666/windows-drive-audit/releases/latest/download/WindowsDriveAudit.exe) 默认只读扫描 C 盘并打开本地 HTML 报告。在 PowerShell 运行 `.\WindowsDriveAudit.exe --manage` 可打开同一个管理器。要只扫描 D 盘，可运行以下命令。
 
 ```powershell
 .\WindowsDriveAudit.exe --drive D:
@@ -12,9 +15,29 @@
 
 第一次运行生成本次目录清册并保存文件快照。过一段时间再次双击，程序会自动匹配相同盘符、卷序列号和文件系统的最近一次完整扫描。旧版 v1.0 只记录目录统计，升级后首次扫描会建立文件级基线。独立版尚未签名，可以用发布页的 SHA-256 核对下载文件。
 
-## 把大文件放到其他盘
+## 从扫描结果整理文件
 
-双击 [ManageStorage.exe](https://github.com/Huang0666/windows-drive-audit/releases/latest/download/ManageStorage.exe) 打开存储管理器。仅下载了扫描程序时，在它所在的目录打开 PowerShell，运行 `.\WindowsDriveAudit.exe --manage` 即可。两个入口功能相同。报告里的「存储位置与迁移」列出常用路径和本地磁盘的可用空间。
+1. 双击管理器。若已有记录，会加载最近一次完整扫描。也可从下拉列表切换历史记录，或点「打开扫描目录」选择包含 `scan.json` 和 `snapshot.jsonl.gz` 的文件夹。已有 v1.1、v1.2 文件快照可以直接用。保留同次的 `changes.csv.zip` 才能查看对应的新增、变大等分类。
+2. 选择盘符，点「扫描并对比」。首次选择「全部文件」就能找出下载工具以前的资料。再次扫描后，「新增」列出此前没有的路径，「变大」显示原有路径增长量，「原有」包括两次都存在的同路径文件。仅凭首份记录无法还原此前的增删历史。
+3. 按大小筛选，输入文件名、路径或归属并点「查找」。例如，找出本次新增的压缩包可选「新增」并查找 `.zip`。找以前的录像可选「全部文件」，设置「≥ 100 MiB」，再搜索 `.mp4`。点一行看完整路径、用途和理由。网页的「复制文件路径」也可用于搜索。
+4. 勾选文件左侧方框，或用「勾选本页」。切换筛选和翻页时保留选择，点「已选」复核。也可直接「添加本地文件」多选普通文件，无需历史记录。
+5. 点「预览迁移」并选择上级目录，或点「预览移入回收站」。逐项核对可处理路径、总大小、目标和跳过原因。只有在预览窗口明确确认后才执行。重新扫描可查看处理后的变化，历史快照不会被改写。
+
+**普通文件的迁移方式**  在选定目录下新建 `WindowsDriveAudit-时间-随机值`，按来源盘符和相对路径保存，避免同名覆盖。开始前先关闭使用这些文件的程序。程序会复核卷、文件标识、创建时间和大小，整批复制并验证每个文件及其数据流的 SHA-256 后，再逐一把源文件送入回收站。若途中遇错会停止，保留已复制的文件，并提示检查部分处理结果。移动会使原路径的引用失效，也不会更改应用的默认位置。
+
+**回收站仍占用源盘空间。** 可从 Windows 回收站恢复原件，确认副本可用后再自行决定何时清空。程序不会自动清空回收站。普通文件功能不会在回收失败后尝试永久删除。建议选择本人使用的本地非共享目录，备份重要文件。
+
+文件操作支持本机固定 NTFS 盘上的普通文件。可浏览的记录多于可直接处理的文件。系统组件、已登记的应用目录、敏感配置、数据库、只读、链接、多硬链、云占位和占用中的文件等会被拦截。请通过对应应用处理相关数据。管理器临时建立本地索引，关闭后释放。表格每页 100 个文件，不受 HTML 预览条数限制。
+
+也可以直接打开指定快照。
+
+```powershell
+.\ManageStorage.exe --scan-folder "E:\Audit\D-20260101-120000-abcd1234"
+```
+
+## 专用工具和存储位置
+
+以下工具适合需要按目录整套处理或调整后续保存位置的情况。报告中的「常用位置与存储设置」列出常用路径与各盘可用空间。
 
 | 入口 | 用法与影响 |
 | --- | --- |
@@ -23,7 +46,7 @@
 | 下载与安装 | 打开 Windows 下载文件夹的属性，在「位置」页交由 Windows 移动。若浏览器另设了目录，在对应浏览器的下载设置里调整。安装包、应用安装目录和程序缓存各有自己的位置。 |
 | 扫描报告 | 选择个人本地文件夹，今后的快照与报告写到新位置。旧记录保留。新目录缺少匹配记录时会尝试上一个报告位置。显式指定 `--output-dir` 时仅查该目录。 |
 
-### 迁移、验证和撤销
+### 模型缓存和 Codex 归档的单独确认流程
 
 1. 目标是本机固定 NTFS 盘上的新目录，父目录必须存在。请选自己的非共享、非同步目录。程序不覆盖或合并已有目录。预览会统计文件、重复硬链接和未完成下载，不读取文件内容。
 2. 确认后，在目标盘复制并核对目录清单和文件 SHA-256，保留树内硬链接。Hub 内的相对文件符号链接需可在目标盘重新创建。遇到外部链接、目录联接、加密文件或活动写入等问题可能会停止。失败时请按提示检查目标盘的临时副本。此工具不保证复制原目录权限、备用数据流等 NTFS 专属元数据。
@@ -83,13 +106,13 @@ python .\windows-drive-audit\scripts\drive_audit.py --drive E: --output-dir .\re
 
 ```powershell
 python -m PyInstaller --clean --onefile --name WindowsDriveAudit --add-data "windows-drive-audit/assets/report.html:assets" windows-drive-audit/scripts/drive_audit.py
-python -m PyInstaller --clean --onefile --windowed --name ManageStorage windows-drive-audit/scripts/manage.py
+python -m PyInstaller --clean --onefile --windowed --name ManageStorage --add-data "windows-drive-audit/assets/report.html:assets" windows-drive-audit/scripts/manage.py
 ```
 
 生成文件位于 `dist`。运行 `python -B -m unittest discover -s tests -v` 可用合成快照和临时测试目录验证差异计算与迁移保护。项目使用 [MIT 许可证](LICENSE)。
 
 ## English
 
-Use `ManageStorage.exe` or `WindowsDriveAudit.exe --manage` for opt-in Hub cache migration, Codex output archiving, download location guidance and report settings. Originals remain in place until a separate confirmation. Revert and release are available only while the operation is open.
+Open `ManageStorage.exe` or `WindowsDriveAudit.exe --manage` to scan a drive, filter added or growing files, browse all files from the very first snapshot, or select local files directly. Review the full selection before moving ordinary files or sending them to the Recycle Bin. Moves verify all copies using SHA-256 before recycling originals. The bin still uses disk space. Special tools for Hub caches and Codex outputs have a separate confirmation and release workflow.
 
 Download the x64 executable from Releases and double-click to scan C:, or run `WindowsDriveAudit.exe --drive D:`. Scan again to compare with the previous local snapshot and see new, growing, shrinking, missing or moved paths. The offline HTML previews the largest changes. The ZIP files contain complete CSV exports. No AI account, API key or network access is required to scan. The source version requires Python 3.12+ on Windows.

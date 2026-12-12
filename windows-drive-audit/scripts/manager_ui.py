@@ -1,4 +1,4 @@
-"""Interactive storage manager. All filesystem operations are delegated to storage."""
+"""Interactive file browser and specialized storage settings."""
 
 from collections import deque
 import os
@@ -14,7 +14,8 @@ NAVY = '#15394e'
 TEAL = '#006a64'
 MUTED = '#506573'
 PAPER = '#f3f6f8'
-TABS = {'hf': '模型缓存', 'codex': 'Codex 归档', 'downloads': '下载与安装', 'reports': '扫描报告'}
+TABS = {'files': '文件管理', 'hf': '模型缓存', 'codex': 'Codex 归档',
+        'downloads': '下载与安装', 'reports': '扫描报告'}
 
 
 def size_text(size):
@@ -25,21 +26,22 @@ def size_text(size):
 
 
 class Manager:
-    def __init__(self, root):
+    def __init__(self, root, folder=None, base=None, drive='C:\\'):
+        from file_view import FileView
         self.root = root
         self.busy = False
         self.ticket = None
-        self.kind = 'hf'
-        root.title('存储位置管理  ·  Windows Drive Audit')
-        root.geometry(f'{min(870, root.winfo_screenwidth()-60)}x{min(670, root.winfo_screenheight()-100)}')
-        root.minsize(690, 470)
+        self.kind = 'files'
+        root.title('文件与存储管理  ·  Windows Drive Audit')
+        root.geometry(f'{min(1140, root.winfo_screenwidth()-40)}x{min(842, root.winfo_screenheight()-80)}')
+        root.minsize(820, 590)
         root.configure(bg=PAPER)
         root.protocol('WM_DELETE_WINDOW', self.close)
         style = ttk.Style(root)
         style.theme_use('clam')
         self.font = ('Microsoft YaHei UI', 10)
         style.configure('.', font=self.font)
-        style.configure('TButton', background='white', foreground=NAVY, padding=(11, 6),
+        style.configure('TButton', background='white', foreground=NAVY, padding=(9, 5),
                         bordercolor='#bdcdd6', focuscolor='#93c5c1')
         style.map('TButton', background=[('active', '#e5f3f2')])
         for name, color, hover in [('Accent', TEAL, '#00554f'), ('Danger', '#9e392e', '#802d23')]:
@@ -50,27 +52,33 @@ class Manager:
         style.map('TEntry', fieldbackground=[('readonly', '#f4f7fa')])
         style.configure('TCombobox', padding=5)
         style.configure('Horizontal.TProgressbar', background=TEAL, troughcolor='#dfe9ec')
+        style.configure('Treeview', font=self.font, rowheight=max(29, round(root.winfo_fpixels('21p'))),
+                        borderwidth=0, background='white', fieldbackground='white', foreground=NAVY)
+        style.configure('Treeview.Heading', background='#e8f0f3', foreground=NAVY,
+                        padding=(6, 6), relief='flat', font=(self.font[0], 10, 'bold'))
+        style.map('Treeview', background=[('selected', '#cfece6')], foreground=[('selected', '#0b4242')])
 
-        top = tk.Frame(root, bg=NAVY, padx=22, pady=13)
+        top = tk.Frame(root, bg=NAVY, padx=22, pady=8)
         top.pack(fill='x')
-        tk.Label(top, text='存储位置管理', font=(self.font[0], 15, 'bold'),
+        tk.Label(top, text='文件与存储管理', font=(self.font[0], 15, 'bold'),
                  fg='white', bg=NAVY).pack(side='left')
-        tk.Label(top, text='Windows Drive Audit', fg='#bbd6dd', bg=NAVY, font=self.font).pack(side='right')
-        nav = self.row(root, pad=12, margin=18)
+        tk.Label(top, text='Windows Drive Audit    /    1.3', fg='#bbd6dd', bg=NAVY, font=self.font).pack(side='right')
+        nav = self.row(root, pad=8, margin=18)
         self.tabs = {}
         for key, title in TABS.items():
             button = ttk.Button(nav, text=title, command=lambda k=key: self.show(k))
             button.pack(side='left', expand=True, fill='x', padx=4)
             self.tabs[key] = button
 
-        footer = self.row(root, pad=10, margin=22)
+        footer = self.row(root, pad=5, margin=22)
         footer.pack_configure(side='bottom')
         self.indicator = ttk.Progressbar(footer, length=124, mode='indeterminate')
         self.status = tk.StringVar()
         self.status_line = tk.Label(footer, textvariable=self.status, fg=MUTED, font=self.font,
                                     anchor='w', bg=PAPER)
         self.status_line.pack(side='left', fill='x', expand=True)
-        frame = tk.Frame(root, bg='white')
+        self.files = FileView(self, folder, base, drive, size_text)
+        frame = self.settings = tk.Frame(root, bg='white')
         frame.pack(fill='both', expand=True, padx=22)
         canvas = self.canvas = tk.Canvas(frame, bg='white', highlightthickness=0)
         bar = ttk.Scrollbar(frame, orient='vertical', command=canvas.yview)
@@ -82,10 +90,10 @@ class Manager:
         self.body.bind('<Configure>', lambda e: canvas.configure(scrollregion=canvas.bbox('all')))
         canvas.bind('<Configure>', lambda e: canvas.itemconfigure(panel, width=e.width))
         root.bind('<MouseWheel>', self.scroll)
-        self.show('hf')
+        self.show('files')
 
     def scroll(self, event):
-        if not isinstance(event.widget, ttk.Combobox) and self.canvas.yview() != (0., 1.):
+        if self.kind != 'files' and not isinstance(event.widget, ttk.Combobox) and self.canvas.yview() != (0., 1.):
             self.canvas.yview_scroll(-int(event.delta / 120), 'units')
 
     def row(self, parent=None, pad=5, margin=0):
@@ -133,6 +141,12 @@ class Manager:
         self.kind = kind
         self.clear()
         try:
+            if kind == 'files':
+                self.settings.pack_forget()
+                self.files.show()
+                return
+            self.files.hide()
+            self.settings.pack(fill='both', expand=True, padx=22)
             if kind == 'downloads':
                 self.downloads()
             elif kind == 'reports':
@@ -343,7 +357,7 @@ class Manager:
     def error(self, error):
         messagebox.showerror('操作未完成', str(error), parent=self.root)
 
-    def run(self, status, operation, complete):
+    def run(self, status, operation, complete, failed=None):
         """Run one operation at a time, forwarding only the latest progress to Tk."""
         if self.busy:
             return
@@ -373,11 +387,14 @@ class Manager:
             self.indicator.pack_forget()
             self.busy = False
             for widget in controls:
-                widget.state(['!disabled'])
+                if widget.winfo_exists():
+                    widget.state(['!disabled'])
             ok, value = result[0]
             self.status.set('操作完成' if ok else '操作未完成，请核对提示。')
             if ok:
                 complete(value)
+            elif failed:
+                failed(value)
             else:
                 self.error(value)
                 if self.ticket and not self.ticket.active:
@@ -389,15 +406,19 @@ class Manager:
 
     def close(self):
         if self.busy:
+            if self.files.can_cancel:
+                self.files.cancel_loading(close=True)
+                return
             messagebox.showinfo('操作进行中', '请等待当前操作完成后再关闭。', parent=self.root)
             return
         if self.ticket and not self.confirm('关闭窗口', '将保留原件、副本及当前设置。本次释放和撤销入口将关闭，确定退出吗？'):
             return
+        self.files.dispose()
         self.root.destroy()
 
 
-def main():
+def main(folder=None, base=None, drive='C:\\'):
     root = tk.Tk()
-    Manager(root)
+    Manager(root, folder, base, drive)
     root.mainloop()
     return 0

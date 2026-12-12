@@ -30,8 +30,16 @@ main{font-variant-numeric:tabular-nums}
 .overview .increase{color:#ffcd95}.overview .decrease{color:#82e2d1}
 .notice{background:#e2efee;color:#144e49;border-radius:7px;padding:10px 14px;margin:10px 0;overflow-wrap:anywhere}
 details{background:transparent;border:none;padding:0;margin:12px 0 16px;font-size:13px;color:var(--muted)}
-#storage{border-radius:8px;border:1px solid #c1d9d8;background:#fff;margin:14px 0 10px;color:var(--ink)}
-#storage summary{display:flex;align-items:center;gap:8px 14px;padding:11px 14px;background:#edf6f5;border-radius:8px;color:#14504d}
+#file-manager{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 20px;border:1px solid #c1d9d8;border-radius:8px;background:#edf6f5;padding:12px 14px;margin:14px 0 10px;color:#234b49;font-size:13px}
+#file-manager h2{margin:0;color:#14504d;font-size:16px}
+#file-manager h2 span{font-size:12px;font-weight:400;margin-left:10px}
+#file-manager p{margin:0}
+#scan-folder{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace;color:#426461;user-select:all}
+#copy-scan{grid-area:1/2/4/3;background:var(--accent);color:white;border-color:var(--accent);font-weight:650;padding:7px 14px}
+#copy-scan:hover:not(:disabled){background:#00554f}
+#copy-scan:disabled{opacity:1}
+#storage{border-radius:8px;border:1px solid var(--line);background:#fff;margin:10px 0;color:var(--ink)}
+#storage summary{display:flex;align-items:center;gap:8px 14px;padding:9px 14px;border-radius:8px;color:var(--navy)}
 #storage summary::-webkit-details-marker{display:none}
 #storage summary::after{content:"";width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px 0}
 #storage[open] summary{border-radius:8px 8px 0 0;border-bottom:1px solid #c1d9d8}
@@ -73,7 +81,7 @@ details{background:transparent;border:none;padding:0;margin:12px 0 16px;font-siz
 #change-records .path{margin-top:3px;display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 #change-records .secondary{white-space:pre-wrap}
 #change-records .size{font-size:16px}
-#change-records .browse{margin-right:6px}
+.browse+.browse{margin-left:6px}
 #change-records .purpose{font-weight:600;color:var(--navy)}
 #change-records .purpose .secondary{font-weight:400}
 #change-records .advice{display:block;margin-top:4px;color:var(--ink);font-size:13px}
@@ -87,6 +95,8 @@ details{background:transparent;border:none;padding:0;margin:12px 0 16px;font-siz
   .overview span,.overview small{font-size:12px}
 }
 @media(max-width:700px){
+  #file-manager{grid-template-columns:minmax(0,1fr);padding:10px 12px;gap:6px}
+  #copy-scan{grid-area:auto;justify-self:start}
   #storage summary{gap:8px;padding:10px 12px}
   #storage summary span{display:none}
   #storage summary strong{flex:1;font-size:14px}
@@ -142,11 +152,17 @@ details{background:transparent;border:none;padding:0;margin:12px 0 16px;font-siz
     <div class="metric"><strong id="located">—</strong><span id="located-label">已定位文件占用</span></div>
     <div class="metric"><strong id="gap">—</strong><span>未定位到具体文件</span></div>
   </div>
+  <section id="file-manager" aria-labelledby="manager-heading" hidden>
+    <h2 id="manager-heading">迁移文件或移入回收站<span>本报告只读</span></h2>
+    <p>双击 <strong id="manager-program">ManageStorage.exe</strong>，在「文件管理」中点「打开扫描目录」，粘贴下方路径。<span id="manager-scope"></span></p>
+    <code id="scan-folder" aria-label="本次扫描目录"></code>
+    <button id="copy-scan" type="button" aria-live="polite">复制扫描目录</button>
+  </section>
   <details id="storage" hidden>
     <summary>
-      <strong>存储位置与迁移</strong>
-      <span>查看下载目录、Hugging Face 模型缓存和 Codex 文件的去向</span>
-      <small>查看位置</small><small class="collapse-label">收起</small>
+      <strong>常用位置与存储设置</strong>
+      <span>查看各盘可用空间、下载位置、应用缓存和报告目录</span>
+      <small>展开</small><small class="collapse-label">收起</small>
     </summary>
     <div class="storage-sections">
       <section class="storage-list" aria-label="文件保存位置">
@@ -158,11 +174,12 @@ details{background:transparent;border:none;padding:0;margin:12px 0 16px;font-siz
         <h2>各盘可用空间</h2>
         <div id="storage-drives"></div>
         <p class="muted">容量为扫描时的读数。迁移前请在管理窗口核对目标位置和可用空间。</p>
-        <h2>如何打开存储管理</h2>
-        <p>双击发布包中的 <strong>ManageStorage.exe</strong>，源码版使用 <strong>ManageStorage.cmd</strong>。在管理窗口中选择要迁移的模型缓存、要归档的 Codex 成果或今后的报告目录。</p>
-        <p class="muted">本页只展示建议，复制路径或命令不会移动文件。</p>
+        <h2>在存储管理器处理文件</h2>
+        <p>双击 <strong>ManageStorage.exe</strong>，源码版双击 <strong>ManageStorage.cmd</strong>。在「文件管理」打开本次扫描目录，选「全部文件」可搜索工具安装前就有的文件。也可以点「添加本地文件」直接选择普通文件。</p>
+        <p>选中文件，预览迁移目标或回收站清单，再确认操作。迁移已有文件不会改变软件今后的默认保存位置。</p>
+        <p class="muted">本页只读。应用缓存和项目文件可能相互依赖。整套模型缓存迁移或 Codex 成果归档请使用对应的专用入口。</p>
         <div id="storage-launch" hidden>
-          <p>也可以在本机确认程序路径后，用 PowerShell 运行下方命令打开管理窗口。</p>
+          <p>也可在程序所在目录打开 PowerShell，运行下方命令启动管理器。</p>
           <code id="storage-command"></code>
           <button type="button" id="copy-command">复制启动命令</button>
         </div>
@@ -297,15 +314,14 @@ function render() {
   for (const index of found) {
     const row = model.rows[index];
     const tr = document.createElement("tr");
-    const pathCell = addCell(tr, rootPath + row[0], "path");
+    const pathCell = addCell(tr, "", "path");
+    const directory = document.createElement("span");
+    directory.textContent = rootPath + row[0];
+    pathCell.append(directory,document.createElement("br"));
     if (children[index]?.length) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "browse";
-      button.textContent = `查看 ${number(children[index].length)} 个子目录`;
-      button.addEventListener("click",() => visit(index));
-      pathCell.append(document.createElement("br"),button);
+      action(pathCell,`查看 ${number(children[index].length)} 个子目录`,()=>visit(index));
     }
+    action(pathCell,"复制目录路径",button=>copyText(button,directory));
     const [owner, basis, decision, reason] = rule(row);
     const ownerCell = addCell(tr,owner);
     secondary(ownerCell,basis);
@@ -396,6 +412,16 @@ async function copyText(button, element) {
 }
 
 function initStorage() {
+  if (typeof model.scanFolder==="string" && model.scanFolder) {
+    const folder=byId("scan-folder");
+    folder.textContent=model.scanFolder;
+    if (model.storage?.command===".\\ManageStorage.cmd") byId("manager-program").textContent="ManageStorage.cmd";
+    byId("copy-scan").addEventListener("click",event=>copyText(event.currentTarget,folder));
+    byId("manager-scope").textContent=model.comparison?.previous ?
+      "筛选「新增」「变大」或「原有」，选中文件后预览并确认。" :
+      "首次扫描就能从「全部文件」中选择已有文件，预览后再确认。";
+    byId("file-manager").hidden=false;
+  }
   const storage=model.storage;
   if (!storage) return;
   const paths=byId("storage-paths");
@@ -427,7 +453,8 @@ function initStorage() {
     drives.append(chip);
   }
   if (!drives.childElementCount) drives.textContent="本次未取得其他磁盘的容量。";
-  if (storage.command) {
+  // Only offer fixed launcher commands. The scan folder is plain clipboard text.
+  if ([".\\WindowsDriveAudit.exe --manage",".\\ManageStorage.cmd"].includes(storage.command)) {
     const command=byId("storage-command");
     command.textContent=storage.command;
     byId("copy-command").addEventListener("click",event=>copyText(event.currentTarget,command));
@@ -460,7 +487,7 @@ function renderChanges() {
     if (files) secondary(location,rootPath+path);
     const fullPath=location.lastElementChild;
     if (oldPath) secondary(location,"原路径 "+rootPath+oldPath);
-    action(location,"复制路径",button=>copyText(button,fullPath));
+    action(location,files ? "复制文件路径" : "复制目录路径",button=>copyText(button,fullPath));
     if (!files && changedDirs.has(path)) {
       action(location,"查看本层文件",()=>switchView("files",path));
     }
@@ -559,8 +586,7 @@ function switchView(next, directory=null) {
   byId("decision-filter").textContent=fileAdvice ? "能否删除" : "处理建议";
   byId("change-query").placeholder=fileAdvice ? "例如 权重、会话、缓存" : "所在目录、软件名或路径";
   byId("change-help").textContent=files ?
-    (fileAdvice ? "按文件逻辑大小比较。用「能否删除」筛选清理建议，先核对每项的适用条件。" :
-    "按文件逻辑大小比较，点击上方分类可筛选。新增文件仍需核实用途。") :
+    "新增仅表示上次未见该路径。复制文件路径，在管理器「全部文件」中搜索并核对用途。" :
     "仅比较各目录本层文件的逻辑大小，不含子目录。移动文件也会影响目录增减。";
   const kind=byId("change-kind");
   kind.replaceChildren(new Option("全部变化",""));

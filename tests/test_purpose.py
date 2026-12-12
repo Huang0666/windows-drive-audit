@@ -94,6 +94,15 @@ class PurposeTest(unittest.TestCase):
         self.check(r'project\unknown.bin', '待核实')
         self.check(r'project\same.tmp', '待核实')
 
+    def test_common_files_old_or_new(self):
+        for filename, expected in [('movie.mp4', '视频'), ('album.JPG', '图片'),
+                                   ('draft.pdf', '文档'), ('record.m4a', '音频'),
+                                   ('home.7z', '压缩包'), ('recovery.iso', '磁盘映像')]:
+            for kind in ('added', 'current', 'unchanged'):
+                row = self.check('个人资料\\' + filename, '确认后处理', expected, kind=kind)
+                self.assertIn('迁移', row[3])
+        self.check(r'Windows\boot\photo.jpg', '保留')
+
     def test_protected_metadata(self):
         for item in (r'.codex\auth.json', r'project\.env.local', r'.cache\huggingface\token',
                      r'project\node_modules\lib\config.pem'):

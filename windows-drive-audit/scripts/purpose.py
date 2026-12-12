@@ -2,13 +2,21 @@
 
 import re
 
-from rules import APP, CLEAN, KEEP, RECYCLE, SYSTEM, UNREAD, WEB_APPS, WEB_CACHES
+from rules import APP, ARCHIVE, CHECK, CLEAN, KEEP, RECYCLE, SYSTEM, UNREAD, WEB_APPS, WEB_CACHES
 
 CLEAR = '可清理'
 MANAGE = '应用内处理'
 REVIEW = '确认后处理'
 UNKNOWN = '待核实'
 ABSENT = '无需处理'
+PERSONAL = (
+    (('.mp4', '.mov', '.mkv', '.avi', '.webm', '.m4v'), '视频', '可能是原始素材，剪辑工程也可能引用它。'),
+    (('.wav', '.mp3', '.flac', '.m4a', '.aac', '.ogg'), '音频', '可能是原始录音或工程素材。'),
+    (('.jpg', '.jpeg', '.webp', '.heic', '.png', '.tif', '.tiff', '.dng', '.raw'), '图片', '可能是唯一的照片或设计原稿。'),
+    (('.zip', '.7z', '.rar', '.tar', '.tar.gz', '.tgz'), '压缩包', '可能包含尚未解压的资料或唯一备份。'),
+    (('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt'), '文档', '可能是个人资料或工作成果。'),
+    (('.iso', '.img'), '磁盘映像', '可能用于离线安装、虚拟机或恢复。'),
+)
 
 HUB_TYPES = {'models': '模型', 'datasets': '数据集', 'spaces': 'Space'}
 CACHE_NAMES = WEB_CACHES | {'cache2', 'component_crx_cache'}
@@ -184,7 +192,14 @@ def _purpose(path, label):
     if '\\documents\\codex\\' in trail:
         return ('Codex 项目资料或中间文件', KEEP, '可能仍被脚本引用或用于继续任务。',
                 '核对任务与成果后按项目归档。', 'Documents 下的 Codex 工作目录')
-    if 'downloads' in folders or '下载' in folders or basis == 'Windows 下载位置':
+    download = 'downloads' in folders or '下载' in folders or basis == 'Windows 下载位置'
+    if ((download or decision in (ARCHIVE, CHECK)) and 'appdata' not in folders
+            and root not in ('programdata', 'windows.old')):
+        for extensions, title, caution in PERSONAL:
+            if name.endswith(extensions):
+                return (('下载的' if download else '') + title + '文件', REVIEW, caution,
+                        '可以迁移。先核对备份及引用，确认不再需要后才移入回收站。', '目录与文件扩展名')
+    if download:
         if name.endswith(('.crdownload', '.part', '.download')):
             return ('疑似未完成的下载', KEEP, '下载可能仍在进行或可以续传。',
                     '核对浏览器下载列表，从下载工具取消已放弃的任务。', '下载目录与临时后缀')
