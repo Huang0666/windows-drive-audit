@@ -14,9 +14,12 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
+
+from rules import csv_literal
 
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 CSV_COLUMNS = ['完整路径', '所属软件或用途', '归属依据', '处理建议', '具体说明', '读取状态',
                '仅本层计入字节', '含子目录计入字节', '含子目录按路径字节', '可见文件数',
                '读取有缺项目录数', '未展开链接数']
@@ -62,29 +65,6 @@ def windows_store_apps(root):
     return stores, records
 
 
-def report_rows(rows, root, programs, packages, stores):
-    from rules import build_rules, classify, relative_to_drive
-
-    rules = build_rules(root, programs, packages, stores)
-    profile = relative_to_drive(root, os.environ.get('USERPROFILE', '')).casefold()
-    labels = []
-    label_ids = {}
-    for row in rows:
-        parent = labels[rows[row[1]][9]] if row[1] >= 0 else rules['']
-        label = classify(row, parent, rules, profile)
-        if label not in label_ids:
-            label_ids[label] = len(labels)
-            labels.append(label)
-        row.append(label_ids[label])
-    return labels
-
-
-def csv_literal(value):
-    if isinstance(value, str) and value[:1] in ('=', '+', '-', '@', '\t', '\r', '\n'):
-        return "'" + value
-    return value
-
-
 def write_reports(directory, model):
     def csv_rows():
         for row in model['rows']:
@@ -113,31 +93,55 @@ def main(argv=None):
     parser.add_argument('--drive', type=drive_root, default='C:', help='Local drive letter (default C:)')
     parser.add_argument('--output-dir', type=Path, default=Path.home() / 'Documents' / 'WindowsDriveAudit',
                         help='Base directory for reports')
+    parser.add_argument('--baseline', type=Path, metavar='SCAN_FOLDER',
+                        help='Compare to this scan folder instead of the last matching scan')
     parser.add_argument('--no-open', action='store_true', help='Generate reports without opening the browser')
     parser.add_argument('--version', action='version', version=VERSION)
     args = parser.parse_args(argv)
     if sys.platform != 'win32' or sys.version_info < (3, 12):
         parser.error('Windows and Python 3.12 or later are required for the source version.')
 
-    from win_scan import installed_programs, scan, volume_format
+    from win_scan import installed_programs, volume_info
+    from history import SCHEMA, capture, finish, previous_scan
 
     root = args.drive
-    filesystem = volume_format(root)
+    filesystem, serial = volume_info(root)
+    identity = dict(schema=SCHEMA, root=root, filesystem=filesystem, serial=serial)
+    base = args.output_dir.resolve()
+    base.mkdir(parents=True, exist_ok=True)
+    previous, warning = previous_scan(base, identity, args.baseline)
     stamp = datetime.now().astimezone()
     print(f'Scanning {root} ({filesystem}) ...', flush=True)
     stores, packages = windows_store_apps(root)
     programs = installed_programs(root)
-    rows, usage = scan(root, filesystem, stores, packages, progress=lambda count: print(f'{count:,} folders indexed...', flush=True))
-    model = {'rows': rows, 'labels': report_rows(rows, root, programs, packages, stores),
-             'root': root, 'filesystem': filesystem, 'volume': usage,
-             'day': stamp.date().isoformat(), 'allocated': filesystem.upper() == 'NTFS'}
-    base = args.output_dir.resolve()
-    base.mkdir(parents=True, exist_ok=True)
     prefix = root[0] + '-' + stamp.strftime('%Y%m%d-%H%M%S') + '-'
     directory = Path(tempfile.mkdtemp(prefix=prefix, dir=base))
+    rows, meta = capture(directory, identity, stamp, stores, packages, programs,
+                         lambda count: print(f'{count:,} folders indexed...', flush=True))
+    comparison = {'previous': None, 'note': warning}
+    if previous:
+        from comparison import compare, InvalidSnapshot
+        print(f"Comparing with {previous[1]['stamp']} ...", flush=True)
+        try:
+            comparison = compare(previous, (directory, meta))
+            comparison['note'] += warning
+        except (InvalidSnapshot, gzip.BadGzipFile, EOFError, zlib.error) as error:
+            if args.baseline:
+                raise ValueError('所选快照损坏，未完成比较。') from error
+            comparison['note'] = '上次快照损坏，已重新建立基线。'
+    model = {'rows': rows, 'labels': meta['labels'], 'root': root, 'filesystem': filesystem,
+             'volume': meta['volume'], 'stamp': meta['stamp'], 'comparison': comparison,
+             'day': stamp.date().isoformat(), 'allocated': filesystem.upper() == 'NTFS'}
     html, csv_zip = write_reports(directory, model)
+    finish(directory, meta)
     print(f'Folders: {len(rows) - 1:,} | Partial reads: {rows[0][7]:,} | Skipped links: {rows[0][8]:,}')
     print(f'HTML: {html}\nCSV:  {csv_zip}', flush=True)
+    if comparison['previous']:
+        print(f"Changes: {directory / 'changes.csv.zip'}")
+    else:
+        print('Baseline saved. Scan this drive again to see file changes.')
+    if comparison['note']:
+        print(comparison['note'])
     if not args.no_open:
         try:
             os.startfile(html)

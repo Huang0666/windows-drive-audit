@@ -16,15 +16,90 @@ details{background:#eaf0f4;border:1px solid var(--line);padding:8px 12px;border-
 .tablearea{overflow-x:auto}table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:880px}thead th{background:#244d64;color:white;text-align:left;font-weight:650;padding:8px 10px}tbody td{padding:9px 10px;border-bottom:1px solid #e4ebef;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f7f9fa}tbody tr:hover{background:#eef5f6}.path{font-weight:550}.size{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}.secondary{display:block;font-size:12px;color:var(--muted);margin-top:3px}.browse{display:inline-block;font-size:12px;min-height:24px;padding:1px 5px;margin:5px 0 0;border-color:#c4d4dc;color:var(--accent)}.tag{display:inline-block;border-radius:4px;background:#eff1f3;color:#485862;font-weight:650;padding:2px 5px;font-size:12px}.clean{background:#e1f1e7;color:#15533b}.verify{background:#fbf0d9;color:#714c08}.app{background:#e5eef9;color:#274c6c}
 .pager{padding:9px 13px;display:flex;justify-content:flex-end;gap:7px;align-items:center}.pager span{font-size:12px;color:var(--muted);margin-right:6px}.error{padding:13px;color:#902e29}
 @media(max-width:650px){main{padding-top:16px}.metrics{grid-template-columns:repeat(2,1fr)}.navrow #counts{width:100%;margin:0}}
+[hidden]{display:none!important}
+h1{margin:0;font-size:27px}
+header{display:flex;gap:14px;align-items:center;border-bottom:0;padding-bottom:15px}
+header svg{background:var(--navy);border-radius:12px;color:white;padding:10px;flex:none}
+header p{margin:0;font-size:13px}
+main{font-variant-numeric:tabular-nums}
+.overview{background:var(--navy);color:white;border-radius:10px;padding:20px 24px;display:grid;grid-template-columns:1fr 32px 1fr 1fr;gap:20px;align-items:center}
+.overview span,.overview small{display:block;font-size:13px;color:#d0e2e9}
+.overview strong{display:block;font-size:clamp(21px,2vw,27px);padding:2px 0}
+.overview .arrow{font-size:26px;text-align:center}
+.overview .net{border-left:1px solid #ffffff42;padding-left:24px}
+.overview .increase{color:#ffcd95}.overview .decrease{color:#82e2d1}
+.notice{background:#e2efee;color:#144e49;border-radius:7px;padding:10px 14px;margin:10px 0;overflow-wrap:anywhere}
+details{background:transparent;border:none;padding:0;margin:12px 0 16px;font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:15px}
+.tabs button{background:transparent;border:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 2px;font-size:16px;font-weight:650;color:var(--muted)}
+.tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.stats button{display:flex;flex-direction:column;align-items:start;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.stats small{font-size:13px;color:var(--muted)}
+.stats strong{font-size:17px}
+.stats button[aria-pressed=true]{background:#e7f5f2;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.increase{color:#a3470c}.decrease{color:#006659}
+.tag.increase{background:#fff0e1}.tag.decrease{background:#dcf3ed}
+.info{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;margin:8px 0 12px;font-size:13px;color:var(--muted)}
+.info a{color:var(--accent);font-weight:650}
+#change-counts{margin-left:auto;font-size:13px;color:var(--muted)}
+#change-records .path{margin-top:3px;display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+#change-records .secondary{white-space:pre-wrap}
+#change-records .size{font-size:16px}
+#change-records .browse{margin-right:6px}
+#scope-text{overflow-wrap:anywhere}#limit{color:#87570b}
+@media(max-width:1000px){
+  .stats{grid-template-columns:repeat(3, minmax(0,1fr))}
+  .overview{gap:12px;padding:16px}
+  .overview .net{padding-left:15px}
+  .overview span,.overview small{font-size:12px}
+}
+@media(max-width:700px){
+  header svg{display:none}
+  .overview{grid-template-columns:1fr 1fr;align-items:start;gap:8px;padding:12px}
+  .overview .arrow{display:none}
+  .overview .net{grid-column:1/-1;padding:8px 0 0;border:0;border-top:1px solid #ffffff42;display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px}
+  .overview strong{font-size:18px}
+  .overview small{font-size:11px}
+  .tabs{gap:12px;justify-content:space-between}
+  .tabs button{font-size:14px}
+  .stats{gap:6px}
+  .stats button{padding:7px}
+  .stats strong{font-size:14px}.stats small{font-size:12px}
+  .filters{gap:6px;padding:10px}
+  .filters label:not(.search){flex:auto;max-width:100%}
+  .filters input,.filters select{max-width:100%}
+  .metrics .metric{padding:8px}.metrics strong{font-size:17px}
+  .tablearea table,.tablearea tbody{display:block;min-width:0}
+  .tablearea thead,.tablearea colgroup{display:none}
+  .tablearea tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:8px 4px}
+  .tablearea td{display:block;border:none;padding:4px 8px}
+  .tablearea td:first-child,.tablearea td:last-child{grid-column:1/-1}
+  #records td:nth-child(3)::before{content:"含子目录 ";display:block;font-size:12px;color:var(--muted)}
+}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1 id="title">Windows 磁盘目录清册</h1>
-    <p id="subtitle" class="muted">正在读取扫描结果…</p>
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 13 5.5 5h13l3.5 8"/><rect x="2" y="12" width="20" height="7" rx="2"/>
+      <path d="M6 15.5h2m2 0h2m5 0h2" stroke="#82e2d1"/>
+    </svg>
+    <div>
+      <h1 id="title">Windows 磁盘目录清册</h1>
+      <p id="subtitle" class="muted">正在读取扫描结果…</p>
+    </div>
   </header>
-  <div class="metrics" aria-label="磁盘占用">
+  <p id="failure" class="error" hidden></p>
+  <div id="overview" class="overview" aria-label="两次扫描的磁盘已用空间" hidden>
+    <div><span>上次已用</span><strong id="previous-used"></strong><small id="previous-time"></small></div>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div><span>本次已用</span><strong id="current-used"></strong><small id="current-time"></small></div>
+    <div class="net"><span>磁盘已用变化</span><strong id="delta-used"></strong><small id="current-free"></small></div>
+  </div>
+  <div id="notice" class="notice" hidden></div>
+  <div id="metrics" class="metrics" aria-label="本次磁盘占用">
     <div class="metric"><strong id="used">—</strong><span>Windows 报告已用</span></div>
     <div class="metric"><strong id="free">—</strong><span>可用空间</span></div>
     <div class="metric"><strong id="located">—</strong><span id="located-label">已定位文件占用</span></div>
@@ -32,11 +107,52 @@ details{background:#eaf0f4;border:1px solid var(--line);padding:8px 12px;border-
   </div>
   <details>
     <summary>占用数字与清理建议怎么读</summary>
+    <div id="compare-help" hidden>
+      <p id="coverage"></p>
+      <p>磁盘已用来自 Windows。变化列表按文件逻辑大小比较，同一份数据可能有多条硬链接，磁盘分配、压缩及读取范围也会影响结果。文件增量不能直接当作可释放空间。</p>
+      <p>新增表示上次未见该路径。疑似移动也包含疑似更名，需核对原路径。部分移动可能表现为原路径消失、新路径出现。相同路径且大小相同的文件仍可能改过内容。目录变化只统计本层文件，跨目录移动会改变两边的数值。</p>
+      <p>文件的归属和建议来自所在目录。先核实内容、来源与备份，再决定如何处理。报告只供查看，不执行删除操作。</p>
+    </div>
     <p>含子目录占用显示当前目录和下层文件的合计。往下打开目录就会看到其中的明细。要相加时使用「仅本层」列。NTFS 硬链接对应同一份文件时，实际占用只分配给首次扫描到的路径。</p>
     <p>目录名线索是按名称推断。一个目录同时含程序、设置、个人文件和缓存时，请查看下层目录。读取有缺项时，表中仅显示可见部分。链接与挂载点列出本身，目标可能位于另一个盘。盘级差额也可能包含 NTFS 维护数据。</p>
     <p>「可重建或旧残留」的具体条件在每行。系统文件可从 Windows 设置的「系统 → 存储 → 临时文件」核对，应用程序使用各自的卸载入口。</p>
   </details>
-  <section class="listing" aria-label="目录明细">
+  <nav class="tabs" id="views" aria-label="报告内容" hidden>
+    <button id="view-files" type="button">文件变化</button>
+    <button id="view-folders" type="button">目录增减</button>
+    <button id="view-inventory" type="button">本次目录清册</button>
+  </nav>
+  <section id="changes" aria-label="两次扫描差异" hidden>
+    <div id="stats" class="stats" aria-label="各类文件变化总计，点击筛选"></div>
+    <div class="info">
+      <span id="change-help"></span>
+      <a href="changes.csv.zip" download>下载完整变化清单（ZIP）</a>
+    </div>
+    <div class="listing">
+      <div class="filters">
+        <label class="search">查找路径或软件<input id="change-query" type="search" placeholder="文件名、所在目录、软件名或旧路径"></label>
+        <label>变化类型<select id="change-kind"></select></label>
+        <label>处理建议<select id="change-category"><option value="">全部建议</option></select></label>
+        <label>排序<select id="change-sort">
+          <option value="delta">变化幅度从大到小</option>
+          <option value="size">本次大小从大到小</option>
+          <option value="path">按路径</option>
+        </select></label>
+        <button id="change-reset" type="button">清空筛选</button>
+      </div>
+      <div class="navrow" role="status">
+        <span id="scope" hidden><span id="scope-text"></span> <button class="browse" type="button" id="clear-scope">取消目录限定</button></span>
+        <span id="limit"></span><span id="change-counts"></span>
+      </div>
+      <div class="tablearea"><table>
+        <colgroup><col style="width:38%"><col style="width:16%"><col style="width:16%"><col style="width:30%"></colgroup>
+        <thead><tr><th id="path-heading" scope="col">文件与路径</th><th scope="col">大小变化</th><th scope="col">所属软件或用途</th><th scope="col">处理建议与依据</th></tr></thead>
+        <tbody id="change-records"></tbody>
+      </table></div>
+      <div class="pager"><span id="change-pages"></span><button id="change-prev" type="button">上一页</button><button id="change-next" type="button">下一页</button></div>
+    </div>
+  </section>
+  <section id="inventory" class="listing" aria-label="目录明细">
     <div class="filters">
       <label class="search">查找路径或软件<input id="query" type="search" placeholder="例如 AppData、WinSxS、Chrome"></label>
       <label>处理建议<select id="category"><option value="">全部</option></select></label>
@@ -44,7 +160,6 @@ details{background:#eaf0f4;border:1px solid var(--line);padding:8px 12px;border-
       <button id="reset" type="button">返回盘符根目录</button>
     </div>
     <div class="navrow"><button id="up" type="button">上一级</button><span id="crumb">—</span><span id="counts" role="status"></span></div>
-    <p id="failure" class="error" hidden></p>
     <div class="tablearea"><table>
       <colgroup><col style="width:34%"><col style="width:17%"><col style="width:13%"><col style="width:36%"></colgroup>
       <thead><tr><th scope="col">完整目录路径</th><th scope="col">所属软件或用途</th><th scope="col">含子目录占用</th><th scope="col">处理建议与依据</th></tr></thead>
@@ -59,7 +174,13 @@ details{background:#eaf0f4;border:1px solid var(--line);padding:8px 12px;border-
 const byId = id => document.getElementById(id);
 const perPage = 80;
 let model, children, all, rootPath, current = 0, page = 0, matches = [], timer;
-const bytes = n => n === 0 ? "0 B" : n < 2**20 ? `${(n/1024).toFixed(1)} KiB` : n < 2**30 ? `${(n/2**20).toFixed(1)} MiB` : `${(n/2**30).toFixed(2)} GiB`;
+function bytes(n) {
+  if (n == null) return "—";
+  if (n < 1024) return n + " B";
+  if (n < 2**20) return (n/1024).toFixed(1) + " KiB";
+  if (n < 2**30) return (n/2**20).toFixed(1) + " MiB";
+  return gib(n);
+}
 const gib = n => `${(n/2**30).toFixed(2)} GiB`;
 const number = n => n.toLocaleString("zh-CN");
 const rule = row => model.labels[row[9]];
@@ -76,6 +197,17 @@ function secondary(cell, text) {
   small.className = "secondary";
   small.textContent = text;
   cell.append(small);
+}
+function tag(cell, label, style) {
+  const badge=document.createElement("span");
+  badge.className="tag "+style;
+  badge.textContent=label;
+  cell.append(badge);
+}
+function guidance(cell, decision, reason) {
+  const style=decision==="可重建或旧残留" ? "clean" : /确认|备份|权限/.test(decision) ? "verify" : /应用|Windows/.test(decision) ? "app" : "";
+  tag(cell,decision,style);
+  secondary(cell,reason);
 }
 function visit(index) {
   current = index;
@@ -117,12 +249,7 @@ function render() {
     if (row[2] !== "链接或挂载点") secondary(sizeCell,`仅本层 ${bytes(row[3])}`);
     if (row[5] !== row[4]) secondary(sizeCell,`按路径 ${bytes(row[5])}`);
     const decisionCell=addCell(tr,"");
-    const badge=document.createElement("span");
-    const style=decision==="可重建或旧残留" ? "clean" : /确认|备份|权限/.test(decision) ? "verify" : /应用|Windows/.test(decision) ? "app" : "";
-    badge.className=`tag ${style}`;
-    badge.textContent=decision;
-    decisionCell.append(badge);
-    secondary(decisionCell,reason);
+    guidance(decisionCell,decision,reason);
     if (row[2] !== "已读取") secondary(decisionCell,row[2]);
     if (row[7] || row[8]) secondary(decisionCell,`本树读取有缺项 ${number(row[7])} 个，未展开链接 ${number(row[8])} 个`);
     fragment.append(tr);
@@ -151,6 +278,235 @@ function refresh() {
   page=0;
   render();
 }
+
+const kinds = {added:"新增", grown:"变大", shrunk:"变小", removed:"已消失", moved:"疑似移动", uncertain:"待核实"};
+const signed = n => n == null ? "待核实" : (n>0 ? "+" : n<0 ? "−" : "") + bytes(Math.abs(n));
+const direction = n => n>0 ? "increase" : n<0 ? "decrease" : "";
+const dateText = stamp => stamp.replace("T"," ").slice(0,19);
+const parentPath = path => path.slice(0, Math.max(0,path.lastIndexOf("\\")));
+let diff, changePage=0, changeMatches=[], folderRows=[], view, scope=null;
+const changedDirs = new Set();
+
+// File and directory change rows use the same renderer. Null is an absent reading, distinct from a zero-byte file.
+const delta = row => row[0]==="uncertain" ? null : (row[3]??0)-(row[2]??0);
+function changeRule([kind, path, before, after, label]) {
+  const [owner,basis,decision,reason]=diff.labels[label];
+  if (kind==="uncertain") return [owner,basis,"待核实","读取范围不同或文件标识无法唯一匹配。请核对读取权限、原路径及当前路径。"];
+  if (kind==="removed" || after==null) return [owner,basis,"无需处理","本次未见该路径，可能已移走或删除。"];
+  return [owner,basis,decision,reason];
+}
+
+function action(cell, label, callback) {
+  const button=document.createElement("button");
+  button.className="browse";
+  button.type="button";
+  button.textContent=label;
+  button.addEventListener("click",()=>callback(button));
+  cell.append(button);
+}
+
+async function copyPath(button, element) {
+  try {
+    await navigator.clipboard.writeText(element.textContent);
+    button.textContent="已复制";
+  } catch {
+    const range=document.createRange();
+    range.selectNodeContents(element);
+    const selection=window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent="已选中，按 Ctrl+C 复制";
+  }
+  setTimeout(()=>{button.textContent="复制路径";},2500);
+}
+
+function renderChanges() {
+  const count=Math.max(1, Math.ceil(changeMatches.length/perPage));
+  changePage=Math.min(changePage,count-1);
+  const body=document.createDocumentFragment();
+  const files=view==="files";
+  if (!changeMatches.length) {
+    const tr=document.createElement("tr");
+    addCell(tr, "当前范围内没有符合条件的变化。").colSpan=4;
+    body.append(tr);
+  }
+  for (const row of changeMatches.slice(changePage*perPage,(changePage+1)*perPage)) {
+    const [kind,path,before,after,,oldPath]=row;
+    const net=delta(row);
+    const tr=document.createElement("tr");
+    const location=addCell(tr,"");
+    const category=files ? kinds[kind] : after==null ? "目录消失" : before==null ? "新增目录" : net>0 ? "本层增加" : "本层减少";
+    tag(location,category,kind==="uncertain" ? "verify" : kind==="moved" ? "app" : direction(net));
+    const name=document.createElement("span");
+    name.textContent=files ? path.split("\\").pop() : rootPath+path;
+    name.className="path";
+    location.append(name);
+    if (files) secondary(location,rootPath+path);
+    const fullPath=location.lastElementChild;
+    if (oldPath) secondary(location,"原路径 "+rootPath+oldPath);
+    action(location,"复制路径",button=>copyPath(button,fullPath));
+    if (!files && changedDirs.has(path)) {
+      action(location,"查看本层文件",()=>switchView("files",path));
+    }
+    const sizes=addCell(tr,"");
+    const change=document.createElement("span");
+    change.className="size "+direction(net);
+    change.textContent=signed(net);
+    sizes.append(change);
+    secondary(sizes,"上次  "+bytes(before));
+    secondary(sizes,"本次  "+bytes(after));
+    sizes.title=[before,after].map(n=>n==null ? "—" : number(n)+" 字节").join(" → ");
+    const [owner,basis,decision,reason]=changeRule(row);
+    const software=addCell(tr,owner);
+    secondary(software,basis);
+    guidance(addCell(tr,""),decision,reason);
+    body.append(tr);
+  }
+  byId("change-records").replaceChildren(body);
+  byId("change-pages").textContent="第 "+(changePage+1)+" / "+count+" 页";
+  byId("change-prev").disabled=changePage===0;
+  byId("change-next").disabled=changePage+1>=count;
+}
+
+function refreshChanges() {
+  const files=view==="files";
+  const rows=files ? diff.files : folderRows;
+  const query=byId("change-query").value.trim().replaceAll("/","\\").toLowerCase();
+  const category=byId("change-category").value;
+  const kind=byId("change-kind").value;
+  const sort=byId("change-sort").value;
+  for (const key of Object.keys(kinds)) {
+    byId("kind-"+key).setAttribute("aria-pressed",String(kind===key));
+  }
+  changeMatches=rows.filter(row=>{
+    const [type,path,,,,oldPath]=row;
+    if (kind==="growth" ? type!=="added" && type!=="grown" : kind && kind!==type) return false;
+    if (scope!=null && parentPath(path)!==scope && !(oldPath && parentPath(oldPath)===scope)) return false;
+    if (!category && !query) return true;
+    const [owner,basis,decision]=changeRule(row);
+    if (category && decision!==category) return false;
+    return !query || [rootPath+path,oldPath && rootPath+oldPath,owner,basis].some(value=>value && value.toLowerCase().includes(query));
+  });
+  if (sort==="path") changeMatches.sort((a,b)=>a[1].localeCompare(b[1],"zh-CN"));
+  else if (sort==="size") changeMatches.sort((a,b)=>(b[3]??-1)-(a[3]??-1));
+  else changeMatches.sort((a,b)=>Math.abs(delta(b))-Math.abs(delta(a)) || (b[3]??0)-(a[3]??0));
+  byId("change-counts").textContent="匹配 "+number(changeMatches.length)+(files ? " 个文件" : " 个目录");
+  changePage=0;
+  renderChanges();
+}
+
+function resetChanges() {
+  scope=null;
+  byId("scope").hidden=true;
+  byId("change-query").value="";
+  byId("change-category").value="";
+  byId("change-sort").value="delta";
+  byId("change-kind").value="";
+  refreshChanges();
+}
+
+function switchView(next, directory=null) {
+  view=next;
+  const inventory=next==="inventory";
+  const files=next==="files";
+  for (const name of ["files","folders","inventory"]) {
+    byId("view-"+name).setAttribute("aria-pressed", String(name===next));
+  }
+  byId("inventory").hidden=byId("metrics").hidden=!inventory;
+  byId("changes").hidden=inventory;
+  if (inventory) return;
+  const rows=files ? diff.files : folderRows;
+  const total=files ? Object.keys(kinds).reduce((n,k)=>n+diff.stats[k][0],0) : diff.folderCount;
+  byId("limit").textContent=total>rows.length ?
+    "共 "+number(total)+" 项，网页只展示并筛选其中 "+number(rows.length)+" 项。其余请查看完整清单。" : "";
+  byId("stats").hidden=!files;
+  byId("path-heading").textContent=files ? "文件与路径" : "目录路径";
+  byId("change-help").textContent=files ?
+    "按文件逻辑大小比较，点击上方分类可筛选。新增文件仍需核实用途。" :
+    "仅比较各目录本层文件的逻辑大小，不含子目录。移动文件也会影响目录增减。";
+  const kind=byId("change-kind");
+  kind.replaceChildren(new Option("全部变化",""));
+  if (files) {
+    kind.add(new Option("新增与变大","growth"));
+    for (const [key,label] of Object.entries(kinds)) kind.add(new Option(label,key));
+  } else {
+    kind.add(new Option("本层增加","grown"));
+    kind.add(new Option("本层减少","shrunk"));
+  }
+  const category=byId("change-category");
+  category.replaceChildren(new Option("全部建议",""));
+  for (const value of new Set(rows.map(row=>changeRule(row)[2]))) category.add(new Option(value,value));
+  byId("change-query").value="";
+  byId("change-sort").value="delta";
+  scope=directory;
+  byId("scope").hidden=scope==null;
+  if (scope!=null) byId("scope-text").textContent="仅看本层 "+rootPath+scope;
+  else if (files && diff.stats.added[0]+diff.stats.grown[0]>0) kind.value="growth";
+  refreshChanges();
+}
+
+function initComparison() {
+  diff=model.comparison;
+  if (!diff) return;
+  const old=diff.previous;
+  const notice=byId("notice");
+  notice.hidden=false;
+  if (!old) {
+    notice.textContent=[diff.note, "本次已保存文件快照。下次扫描同一磁盘并使用相同的报告保存位置，即可查看新增文件和空间变化。"].filter(Boolean).join(" ");
+    return;
+  }
+  notice.textContent=diff.note || "";
+  notice.hidden=!diff.note;
+  byId("compare-help").hidden=byId("overview").hidden=byId("views").hidden=false;
+  document.title=byId("title").textContent=rootPath.slice(0,2)+" 磁盘变化";
+  const net=model.volume[1]-old.volume[1];
+  byId("previous-used").textContent=gib(old.volume[1]);
+  byId("current-used").textContent=gib(model.volume[1]);
+  byId("previous-time").textContent=dateText(old.stamp);
+  byId("current-time").textContent=dateText(model.stamp);
+  byId("delta-used").textContent=signed(net);
+  byId("delta-used").className=direction(net);
+  byId("current-free").textContent="当前可用 "+gib(model.volume[2]);
+  byId("coverage").textContent="上次扫描有 "+number(old.errors)+" 个目录读取有缺项，跳过 "+number(old.links)+" 个链接或挂载点。";
+  folderRows=diff.folders.map(([path,before,after,label])=>[
+    after!=null && (before==null || after>before) ? "grown" : "shrunk",path,before,after,label,""
+  ]);
+  for (const [kind,path,,,,oldPath] of diff.files) {
+    changedDirs.add(parentPath(path));
+    if (oldPath) changedDirs.add(parentPath(oldPath));
+  }
+  for (const [key,label] of Object.entries(kinds)) {
+    const [count,total]=diff.stats[key];
+    const button=document.createElement("button");
+    button.id="kind-"+key;
+    button.type="button";
+    const title=document.createElement("small");
+    title.textContent=label+" · "+number(count);
+    const size=document.createElement("strong");
+    size.textContent=key==="uncertain" ? "未计入" : signed(total);
+    size.className=direction(total);
+    button.append(title,size);
+    button.addEventListener("click",()=>{
+      const filter=byId("change-kind");
+      filter.value=filter.value===key ? "" : key;
+      refreshChanges();
+    });
+    byId("stats").append(button);
+  }
+  let changeTimer;
+  byId("change-query").addEventListener("input",()=>{
+    clearTimeout(changeTimer);
+    changeTimer=setTimeout(refreshChanges,160);
+  });
+  for (const field of ["kind","category","sort"]) byId("change-"+field).addEventListener("change",refreshChanges);
+  for (const name of ["files","folders","inventory"]) byId("view-"+name).addEventListener("click",()=>switchView(name));
+  byId("change-reset").addEventListener("click",resetChanges);
+  byId("clear-scope").addEventListener("click",()=>{scope=null;byId("scope").hidden=true;refreshChanges();});
+  byId("change-prev").addEventListener("click",()=>{changePage--;renderChanges();});
+  byId("change-next").addEventListener("click",()=>{changePage++;renderChanges();});
+  switchView("files");
+}
+
 async function init() {
   const payload=byId("payload");
   const input=Uint8Array.from(atob(payload.textContent.trim()),c=>c.charCodeAt(0));
@@ -173,7 +529,8 @@ async function init() {
   byId("located").textContent=gib(located);
   byId("located-label").textContent=model.allocated ? "已定位文件占用" : "已统计的逻辑文件大小";
   byId("gap").textContent=model.allocated ? gib(used-located) : "不适用";
-  byId("subtitle").textContent=`${model.day} 只读扫描 · ${model.filesystem} · ${number(all.length)} 个目录 · 总容量 ${gib(total)} · ${number(errors)} 个目录读取有缺项 · ${number(links)} 个链接或挂载点`;
+  const date=model.comparison?.previous ? "" : (model.stamp ? dateText(model.stamp) : model.day)+" · ";
+  byId("subtitle").textContent=`${date}只读扫描 · ${model.filesystem} · ${number(all.length)} 个目录 · 总容量 ${gib(total)} · ${number(errors)} 个目录读取有缺项 · ${number(links)} 个链接或挂载点`;
   for(const category of new Set(model.labels.map(item=>item[2]))) byId("category").add(new Option(category,category));
   byId("query").addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(refresh,200);});
   byId("category").addEventListener("change",refresh);
@@ -183,6 +540,7 @@ async function init() {
   byId("prev").addEventListener("click",()=>{page--;render();});
   byId("next").addEventListener("click",()=>{page++;render();});
   refresh();
+  initComparison();
 }
 init().catch(()=>{
   byId("subtitle").textContent="浏览器无法打开此清册。";

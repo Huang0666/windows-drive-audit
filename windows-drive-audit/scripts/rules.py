@@ -3,6 +3,12 @@
 import os
 
 
+def csv_literal(value):
+    if isinstance(value, str) and value[:1] in ('=', '+', '-', '@', '\t', '\r', '\n'):
+        return "'" + value
+    return value
+
+
 KEEP = '保留'
 CHECK = '人工确认'
 ARCHIVE = '备份后处理'
@@ -69,6 +75,8 @@ def build_rules(root, programs, packages, stores):
 # These suffixes are relative to a Windows user profile, never tied to an account name.
 PROFILE_RULES = {
     '.codex': ('Codex', KEEP, '可包含会话、活动运行数据和偏好配置。'),
+    r'.codex\visualizations': ('Codex 可视化', ARCHIVE, '可能包含图表、网页和项目输出。核对会话引用，备份仍需使用的成果。'),
+    r'.cache\huggingface\hub': ('Hugging Face Hub', APP, '模型或数据集缓存可能被多个项目共用。先核对离线需求，再按模型使用缓存管理工具清理。'),
     '.vscode': ('Visual Studio Code', APP, '编辑器扩展。通过扩展管理处理单个闲置扩展。'),
     '.continue': ('Continue', ARCHIVE, '可包含设置和生成的索引。逐项核对后归档。'),
     r'.continue\index': ('Continue', CLEAN, '生成的代码索引。停用扩展并退出编辑器后处理。'),
@@ -93,7 +101,7 @@ PROFILE_RULES = {
     r'AppData\Roaming\Tencent\xwechat': ('微信', APP, '客户端设置和组件。通过微信设置管理。'),
     r'AppData\Roaming\Tencent\WXWork': ('企业微信', APP, '企业微信资料和组件。用应用存储管理核对。'),
     r'AppData\Local\calibre-cache\ev2\t': ('Calibre', CLEAN, '电子书查看器的临时转换文件。退出查看器之后处理。'),
-    r'AppData\Local\Temp': ('Windows 用户临时文件', SYSTEM, '可能有安装程序正在使用。通过 Windows 的临时文件清理入口处理。'),
+    r'AppData\Local\Temp': ('Windows 用户临时文件', SYSTEM, '可能包含在用任务、工作成果或安装文件。先核对备份与任务状态，再使用 Windows 临时文件清理入口。'),
     r'AppData\Local\Package Cache': ('应用安装维护', KEEP, '可能供已安装应用维修和卸载使用。'),
     r'AppData\Local\Programs': ('当前用户安装的软件', APP, '逐个核对应用，使用应用的卸载入口。'),
 }
@@ -101,6 +109,17 @@ PROFILE_RULES = {key.casefold(): value for key, value in PROFILE_RULES.items()}
 WEB_CACHES = {'cache', 'code cache', 'gpucache', 'grshadercache', 'dawnwebgpucache', 'dawngraphitecache'}
 WEB_APPS = {'Microsoft Edge', 'Microsoft Edge Canary', 'Google Chrome', 'Visual Studio Code'}
 PERSONAL = {'desktop', 'documents', 'downloads', 'pictures', 'music', 'videos', 'onedrive', 'saved games'}
+
+
+def protect_database(label, filenames):
+    """Recognize data directories even when a local test instance runs under Temp."""
+    if label[2] in (SYSTEM, CLEAN, CHECK, ARCHIVE):
+        markers = {'ibdata1', 'ib_logfile0', 'ibtmp1', 'mysql.ibd'}
+        present = {name.casefold() for name in filenames if name.casefold() in markers}
+        if 'ibdata1' in present and len(present) >= 2:
+            return ('MySQL / MariaDB', '同目录的 InnoDB 数据文件名', KEEP,
+                    '可能包含数据库和事务日志。请勿单独删除文件。核实实例用途、停止状态和数据库备份后再处理整个实例。')
+    return label
 
 
 def classify(row, parent, rules, current_profile):

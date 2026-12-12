@@ -32,13 +32,14 @@ get_volume.argtypes = [wt.LPCWSTR, wt.LPWSTR, wt.DWORD, ct.POINTER(wt.DWORD),
 get_volume.restype = wt.BOOL
 
 
-def volume_format(root):
+def volume_info(root):
     if drive_type(root) not in (2, 3, 5, 6):
         raise ValueError('请选择已挂载的本地盘符。')
     filesystem = ct.create_unicode_buffer(64)
-    if not get_volume(root, None, 0, None, None, None, filesystem, len(filesystem)):
+    serial = wt.DWORD()
+    if not get_volume(root, None, 0, ct.byref(serial), None, None, filesystem, len(filesystem)):
         raise ct.WinError(ct.get_last_error())
-    return filesystem.value
+    return filesystem.value, serial.value
 
 
 def ntfs_entries(path):
@@ -52,11 +53,11 @@ def ntfs_entries(path):
         while query_dir(handle, 10, buffer, len(buffer)):
             start = 0
             while True:
-                next_offset, _, _, _, _, _, allocated, attributes, name_length, identifier = FIELDS.unpack_from(buffer, start)
+                next_offset, created, _, _, _, length, allocated, attributes, name_length, identifier = FIELDS.unpack_from(buffer, start)
                 first = start + FIELDS.size
                 name = buffer[first:first + name_length].decode('utf-16-le', errors='surrogatepass')
                 if name not in ('.', '..'):
-                    yield name, max(0, allocated), attributes, identifier
+                    yield name, max(0, allocated), attributes, identifier, max(0, length), created
                 if not next_offset:
                     break
                 start += next_offset
@@ -71,10 +72,10 @@ def logical_entries(path):
     with os.scandir('\\\\?\\' + path) as items:
         for item in items:
             info = item.stat(follow_symlinks=False)
-            yield item.name, info.st_size, info.st_file_attributes, 0
+            yield item.name, info.st_size, info.st_file_attributes, 0, info.st_size, 0
 
 
-def scan(root, filesystem, stores=(), packages=(), progress=None):
+def scan(root, filesystem, stores=(), packages=(), progress=None, record=None):
     enumerate_entries = ntfs_entries if filesystem.upper() == 'NTFS' else logical_entries
     rows = []
     seen_ids = set()
@@ -86,19 +87,24 @@ def scan(root, filesystem, stores=(), packages=(), progress=None):
         # visible files, partial reads, skipped links.
         row = [relative, parent, '已读取', 0, 0, 0, 0, 0, 0]
         rows.append(row)
+        files = []
         if redirect:
             row[2] = '链接或挂载点'
             row[8] = 1
+            if record:
+                record(row, files)
             continue
         children = []
         try:
-            for name, size, attributes, identifier in enumerate_entries(root + relative):
+            for name, size, attributes, identifier, length, created in enumerate_entries(root + relative):
                 path = f'{relative}\\{name}' if relative else name
                 if attributes & DIR:
                     children.append((path, index, bool(attributes & REPARSE)))
                     continue
                 row[5] += size
                 row[6] += 1
+                if record:
+                    files.append((name, length, identifier, created))
                 if not identifier or identifier not in seen_ids:
                     row[3] += size
                     if identifier:
@@ -123,9 +129,14 @@ def scan(root, filesystem, stores=(), packages=(), progress=None):
                         listed.add(package.casefold())
                 if children:
                     row[2] = '受保护，已读取登记的应用子目录'
+        if record:
+            record(row, files)
+        # Stable depth-first order allows two snapshots to be merged one folder at a time.
         if not relative:
             # Count shared component hard links under the regular program/system paths first.
-            children.sort(key=lambda child: (child[0].casefold() == 'windows', child[0].casefold()))
+            children.sort(key=lambda child: (child[0].casefold() == 'windows', child[0].casefold(), child[0]))
+        else:
+            children.sort(key=lambda child: child[0])
         row[4] = row[3]
         stack.extend(reversed(children))
         if progress and index and index % 50000 == 0:
